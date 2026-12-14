@@ -23,7 +23,7 @@ where lower(email) = lower('YOUR-ADMIN-EMAIL@example.com');
 ## Important limitations
 - Only an account whose server-managed Supabase `app_metadata.role` is `admin` can open the dashboard. Never assign admin roles through user-editable metadata.
 - The SQL policies enforce admin access for management operations. Suspended profile status is an administrative flag; this prototype does not revoke existing auth sessions or disable the Supabase account itself.
-- The current member app still saves its demo goals/groups/contributions in browser localStorage. Those entries do not automatically appear in this admin dashboard. The dashboard displays records created in the Supabase tables.
+- Member savings goals and contribution submissions are stored in Supabase by the member workspace. Contribution rows start as `pending`; only an administrator should change them to `confirmed` after checking the actual M-Pesa/bank receipt. The member app displays confirmed totals separately from pending entries.
 - Contributions are records only. Confirming a contribution does not verify a bank/mobile-money payment. No funds are collected, stored, or transferred.
 - For production, add server-side workflows for account suspension, audit logs, invitations, payment reconciliation, and tested RLS policies before handling real savings.
 
@@ -57,3 +57,13 @@ Only rows in `public.contributions` with status `confirmed` count toward eligibi
 5. Members can see their own schedule, due dates, recorded payments and outstanding balances on `loans.html`.
 
 The repayment ledger is a manual recordkeeping feature. It does not initiate collections, connect to M-Pesa, verify transactions automatically, or disburse funds. The schedule currently tracks principal only and does not calculate interest, fees, penalties or late charges. Agree and disclose any such terms separately and obtain appropriate Kenyan legal/regulatory review before offering real loans. Keep transaction references and personal data confidential.
+
+
+## Member savings and contribution forms
+
+1. The live member page now reads personal goals, savings groups and contribution records from Supabase after sign-in.
+2. Run `member-savings-schema.sql` after the base, loan and repayment schemas. It creates `personal_savings_goals`, links contributions to personal goals, permits members to create their own groups and submit their own contribution records, and enforces a minimum contribution of KSh 10.
+3. Members can create personal goals, create a group (the creator is added as its first member), submit personal deposits and submit group contributions. These entries are saved to `public.contributions` with status `pending`.
+4. Members see only their own personal goals and contributions, plus contribution records for groups they belong to. Administrators can review all records in `admin.html`.
+5. In the admin dashboard, change a contribution to `confirmed` only after independently reconciling the payment. Confirmed contributions update member savings totals and are the only contributions counted by loan eligibility.
+6. The form records a claim of payment; it does not collect money, verify a transaction automatically, connect to M-Pesa or move funds. Do not treat a pending or confirmed database entry as a bank balance unless the actual funds have been reconciled and held under an appropriate arrangement.
