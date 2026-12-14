@@ -18,8 +18,6 @@ drop policy if exists "Members read current loan pricing" on public.gs_loan_sett
 create policy "Members read current loan pricing" on public.gs_loan_settings for select to authenticated using (true);
 drop policy if exists "Admins manage loan pricing" on public.gs_loan_settings;
 create policy "Admins manage loan pricing" on public.gs_loan_settings for update to authenticated using (public.gs_is_admin()) with check (public.gs_is_admin());
-revoke all on table public.gs_loan_settings from public, anon;
-revoke insert, delete on table public.gs_loan_settings from authenticated;
 grant select, update on public.gs_loan_settings to authenticated;
 
 alter table public.loan_applications
