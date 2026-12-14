@@ -13,11 +13,11 @@ create table if not exists public.withdrawal_requests (
 );
 create index if not exists withdrawal_requests_member_created_idx on public.withdrawal_requests(member_id,created_at desc);
 alter table public.withdrawal_requests enable row level security;
-drop policy if exists "ers read own withdrawals" on public.undefined;
+drop policy if exists "members read own withdrawals" on public.withdrawal_requests;
 create policy "members read own withdrawals" on public.withdrawal_requests for select to authenticated using (member_id=(select auth.uid()) or (select public.gs_is_admin()));
-drop policy if exists "ers request own withdrawals" on public.undefined;
+drop policy if exists "members request own withdrawals" on public.withdrawal_requests;
 create policy "members request own withdrawals" on public.withdrawal_requests for insert to authenticated with check (member_id=(select auth.uid()) and status='pending' and reviewed_by is null and reviewed_at is null and paid_at is null and payment_reference is null);
-drop policy if exists "ns manage withdrawals" on public.undefined;
+drop policy if exists "admins manage withdrawals" on public.withdrawal_requests;
 create policy "admins manage withdrawals" on public.withdrawal_requests for all to authenticated using ((select public.gs_is_admin())) with check ((select public.gs_is_admin()));
 grant select,insert,update,delete on public.withdrawal_requests to authenticated;
 
@@ -28,9 +28,9 @@ create table if not exists public.member_notifications (
 );
 create index if not exists member_notifications_user_created_idx on public.member_notifications(user_id,created_at desc);
 alter table public.member_notifications enable row level security;
-drop policy if exists "ers read own notifications" on public.undefined;
+drop policy if exists "members read own notifications" on public.member_notifications;
 create policy "members read own notifications" on public.member_notifications for select to authenticated using (user_id=(select auth.uid()) or (select public.gs_is_admin()));
-drop policy if exists "ers mark own notifications read" on public.undefined;
+drop policy if exists "members mark own notifications read" on public.member_notifications;
 create policy "members mark own notifications read" on public.member_notifications for update to authenticated using (user_id=(select auth.uid())) with check (user_id=(select auth.uid()));
 grant select on public.member_notifications to authenticated;
 grant update(read_at) on public.member_notifications to authenticated;
@@ -41,7 +41,7 @@ create table if not exists public.admin_audit_logs (
 );
 create index if not exists admin_audit_logs_created_idx on public.admin_audit_logs(created_at desc);
 alter table public.admin_audit_logs enable row level security;
-drop policy if exists "ns read audit logs" on public.undefined;
+drop policy if exists "admins read audit logs" on public.admin_audit_logs;
 create policy "admins read audit logs" on public.admin_audit_logs for select to authenticated using ((select public.gs_is_admin()));
 grant select on public.admin_audit_logs to authenticated;
 revoke insert,update,delete on public.admin_audit_logs from anon,authenticated;
