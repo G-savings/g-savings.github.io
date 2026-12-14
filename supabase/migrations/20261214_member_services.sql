@@ -13,8 +13,11 @@ create table if not exists public.withdrawal_requests (
 );
 create index if not exists withdrawal_requests_member_created_idx on public.withdrawal_requests(member_id,created_at desc);
 alter table public.withdrawal_requests enable row level security;
+drop policy if exists "ers read own withdrawals" on public.undefined;
 create policy "members read own withdrawals" on public.withdrawal_requests for select to authenticated using (member_id=(select auth.uid()) or (select public.gs_is_admin()));
+drop policy if exists "ers request own withdrawals" on public.undefined;
 create policy "members request own withdrawals" on public.withdrawal_requests for insert to authenticated with check (member_id=(select auth.uid()) and status='pending' and reviewed_by is null and reviewed_at is null and paid_at is null and payment_reference is null);
+drop policy if exists "ns manage withdrawals" on public.undefined;
 create policy "admins manage withdrawals" on public.withdrawal_requests for all to authenticated using ((select public.gs_is_admin())) with check ((select public.gs_is_admin()));
 grant select,insert,update,delete on public.withdrawal_requests to authenticated;
 
@@ -25,7 +28,9 @@ create table if not exists public.member_notifications (
 );
 create index if not exists member_notifications_user_created_idx on public.member_notifications(user_id,created_at desc);
 alter table public.member_notifications enable row level security;
+drop policy if exists "ers read own notifications" on public.undefined;
 create policy "members read own notifications" on public.member_notifications for select to authenticated using (user_id=(select auth.uid()) or (select public.gs_is_admin()));
+drop policy if exists "ers mark own notifications read" on public.undefined;
 create policy "members mark own notifications read" on public.member_notifications for update to authenticated using (user_id=(select auth.uid())) with check (user_id=(select auth.uid()));
 grant select on public.member_notifications to authenticated;
 grant update(read_at) on public.member_notifications to authenticated;
@@ -36,6 +41,7 @@ create table if not exists public.admin_audit_logs (
 );
 create index if not exists admin_audit_logs_created_idx on public.admin_audit_logs(created_at desc);
 alter table public.admin_audit_logs enable row level security;
+drop policy if exists "ns read audit logs" on public.undefined;
 create policy "admins read audit logs" on public.admin_audit_logs for select to authenticated using ((select public.gs_is_admin()));
 grant select on public.admin_audit_logs to authenticated;
 revoke insert,update,delete on public.admin_audit_logs from anon,authenticated;
@@ -63,9 +69,13 @@ begin
  return new;
 end $$;
 revoke all on function public.gs_notify_member() from public,anon,authenticated;
+drop trigger if exists gs_notify_contributions on public.contributions;
 create trigger gs_notify_contributions after insert or update of status on public.contributions for each row execute function public.gs_notify_member();
+drop trigger if exists gs_notify_loans on public.loan_applications;
 create trigger gs_notify_loans after insert or update of status on public.loan_applications for each row execute function public.gs_notify_member();
+drop trigger if exists gs_notify_repayments on public.loan_repayments;
 create trigger gs_notify_repayments after insert or update of amount_paid on public.loan_repayments for each row execute function public.gs_notify_member();
+drop trigger if exists gs_notify_withdrawals on public.withdrawal_requests;
 create trigger gs_notify_withdrawals after insert or update of status on public.withdrawal_requests for each row execute function public.gs_notify_member();
 
 create or replace function public.gs_write_admin_audit()
@@ -81,11 +91,17 @@ begin
  if tg_op='DELETE' then return old; else return new; end if;
 end $$;
 revoke all on function public.gs_write_admin_audit() from public,anon,authenticated;
+drop trigger if exists gs_audit_withdrawals on public.withdrawal_requests;
 create trigger gs_audit_withdrawals after insert or update or delete on public.withdrawal_requests for each row execute function public.gs_write_admin_audit();
+drop trigger if exists gs_audit_contributions on public.contributions;
 create trigger gs_audit_contributions after update or delete on public.contributions for each row execute function public.gs_write_admin_audit();
+drop trigger if exists gs_audit_loans on public.loan_applications;
 create trigger gs_audit_loans after update or delete on public.loan_applications for each row execute function public.gs_write_admin_audit();
+drop trigger if exists gs_audit_repayments on public.loan_repayments;
 create trigger gs_audit_repayments after insert or update or delete on public.loan_repayments for each row execute function public.gs_write_admin_audit();
+drop trigger if exists gs_audit_groups on public.savings_groups;
 create trigger gs_audit_groups after update or delete on public.savings_groups for each row execute function public.gs_write_admin_audit();
+drop trigger if exists gs_audit_members on public.profiles;
 create trigger gs_audit_members after update on public.profiles for each row execute function public.gs_write_admin_audit();
 
 create or replace view public.member_transactions with (security_invoker=true) as
