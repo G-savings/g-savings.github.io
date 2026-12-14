@@ -24,7 +24,7 @@ async function loadApplications(){const {data,error}=await client.from('loan_app
 
 function updateQuote(){
  const amount=Number($('amount').value),term=Number($('term').value);
- if(!pricing||!Number.isFinite(amount)||amount<100||!Number.isInteger(term)){return}
+ if(!pricing||!Number.isFinite(amount)||amount<100||!Number.isInteger(term)){['quoteRate','quoteFee','quoteNet','quoteInterest','quoteTotal','quoteMonthly'].forEach(id=>$(id).textContent='—');$('quoteMessage').textContent='Enter a loan amount of at least KSh 100 to calculate your estimate.';return}
  const annual=Number(pricing.annual_interest_rate_pct)||0,monthlyRate=annual/1200;
  const installment=monthlyRate===0?Math.round((amount/term)*100)/100:Math.round((amount*monthlyRate/(1-Math.pow(1+monthlyRate,-term)))*100)/100;
  const total=Math.round(installment*term*100)/100,interest=Math.max(0,Math.round((total-amount)*100)/100);
