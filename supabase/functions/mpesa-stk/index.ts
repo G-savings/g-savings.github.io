@@ -29,8 +29,11 @@ function config() {
   if (!consumerKey || !consumerSecret || !shortcode || !passkey || !callbackToken) {
     throw new Error("Daraja secrets are incomplete. Configure all required DARAJA_* secrets in Supabase.");
   }
-  return { base, consumerKey, consumerSecret, shortcode, passkey, callbackToken,
-    transactionType: Deno.env.get("DARAJA_TRANSACTION_TYPE") || "CustomerPayBillOnline" };
+  const transactionType = Deno.env.get("DARAJA_TRANSACTION_TYPE") || "CustomerPayBillOnline";
+  if (!["CustomerPayBillOnline", "CustomerBuyGoodsOnline"].includes(transactionType)) {
+    throw new Error("DARAJA_TRANSACTION_TYPE must be CustomerPayBillOnline or CustomerBuyGoodsOnline");
+  }
+  return { base, consumerKey, consumerSecret, shortcode, passkey, callbackToken, transactionType };
 }
 function eatTimestamp() {
   const parts = new Intl.DateTimeFormat("en-GB", {
