@@ -105,3 +105,44 @@ create or replace view public.admin_financial_summary with (security_invoker=tru
  (select coalesce(sum(amount_due-amount_paid),0) from public.loan_repayments) loan_outstanding,
  (select count(*) from public.withdrawal_requests where status='pending') pending_withdrawals;
 grant select on public.admin_financial_summary to authenticated;
+
+-- Daily in-app repayment reminders (04:00 UTC / 07:00 East Africa Time).
+create extension if not exists pg_cron with schema pg_catalog;
+create schema if not exists private;
+revoke all on schema private from public,anon,authenticated;
+create table if not exists private.gs_repayment_reminder_log (
+ repayment_id uuid not null references public.loan_repayments(id) on delete cascade,
+ reminder_type text not null check (reminder_type in ('due_soon','overdue')),
+ created_at timestamptz not null default now(),
+ primary key(repayment_id,reminder_type)
+);
+alter table private.gs_repayment_reminder_log enable row level security;
+create or replace function public.gs_enqueue_repayment_reminders()
+returns integer language plpgsql security definer set search_path=public,private,pg_temp as $$
+declare v_count integer:=0;
+begin
+ with due as (
+  select r.id,r.member_id,r.installment_no,r.due_date,
+   case when r.due_date<current_date then 'overdue' else 'due_soon' end reminder_type,
+   greatest(r.amount_due-r.amount_paid,0) balance
+  from public.loan_repayments r
+  where r.amount_due>r.amount_paid and (r.due_date<current_date or r.due_date between current_date and current_date+3)
+ ), fresh as (
+  insert into private.gs_repayment_reminder_log(repayment_id,reminder_type)
+  select id,reminder_type from due on conflict do nothing returning repayment_id,reminder_type
+ ), notices as (
+  insert into public.member_notifications(user_id,category,title,body)
+  select d.member_id,'repayment_reminder',
+   case when d.reminder_type='overdue' then 'Loan repayment overdue' else 'Loan repayment due soon' end,
+   'Instalment #'||d.installment_no||' is '||case when d.reminder_type='overdue' then 'overdue' else 'due on '||d.due_date::text end||
+   '. Outstanding amount: KSh '||to_char(d.balance,'FM999,999,990.00')||'.'
+  from due d join fresh f on f.repayment_id=d.id and f.reminder_type=d.reminder_type returning id
+ ) select count(*) into v_count from notices;
+ return v_count;
+end $$;
+revoke all on function public.gs_enqueue_repayment_reminders() from public,anon,authenticated;
+do $$ begin
+ if not exists(select 1 from cron.job where jobname='gsavings-daily-repayment-reminders') then
+  perform cron.schedule('gsavings-daily-repayment-reminders','0 4 * * *','select public.gs_enqueue_repayment_reminders();');
+ end if;
+end $$;
