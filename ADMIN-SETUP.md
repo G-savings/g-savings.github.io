@@ -26,3 +26,23 @@ where lower(email) = lower('YOUR-ADMIN-EMAIL@example.com');
 - The current member app still saves its demo goals/groups/contributions in browser localStorage. Those entries do not automatically appear in this admin dashboard. The dashboard displays records created in the Supabase tables.
 - Contributions are records only. Confirming a contribution does not verify a bank/mobile-money payment. No funds are collected, stored, or transferred.
 - For production, add server-side workflows for account suspension, audit logs, invitations, payment reconciliation, and tested RLS policies before handling real savings.
+
+
+## Loan application system
+
+1. Run `loan-system.sql` in Supabase SQL Editor **after** `supabase-admin-schema.sql`.
+2. Confirm the SQL completes successfully.
+3. Sign in to the member site and open **Loan applications** from the member workspace.
+4. Administrators can review requests in **Admin dashboard → Loan applications** and set each application to Approved or Rejected with a decision note.
+
+### Initial eligibility policy
+
+- Member account must be active and at least 3 months old.
+- At least KSh 1,000 in confirmed contribution records.
+- Confirmed contributions must span at least 3 different calendar months.
+- Maximum request is 2 times confirmed savings, capped at KSh 50,000.
+- Repayment terms offered: 3, 6, or 9 months.
+- Minimum loan request: KSh 100.
+- Each request is reviewed by an administrator; eligibility is not an approval or guarantee.
+
+Only rows in `public.contributions` with status `confirmed` count toward eligibility. The existing member savings preview still stores records in browser localStorage, so those preview entries do not count. Administrators must only mark records confirmed after independently reconciling the actual payment. The loan application feature does not send money, collect repayments, calculate interest, or disburse loans. Before any real lending, define and disclose the interest/fee structure, affordability checks, repayment schedule, arrears handling, data protection and applicable Kenyan legal/regulatory requirements. Do not treat an Approved status alone as a loan offer or proof of disbursement.
