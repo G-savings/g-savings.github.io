@@ -205,9 +205,12 @@ Deno.serve(async (req: Request) => {
       const token = await accessToken(c);
       const query = await stkQuery(c, token, payment.checkout_request_id);
       if (String(query.ResultCode) === "0") {
-        const meta = resultParams(query);
-        if (meta.MpesaReceiptNumber && meta.Amount && meta.PhoneNumber) {
-          const result = await verifyAndConfirm(admin, payment, { statusQuery: query }, meta, c, token);
+        const callbackItems = payment.callback_payload?.Body?.stkCallback?.CallbackMetadata?.Item || [];
+        const callbackMeta: Record<string, unknown> = {};
+        for (const item of callbackItems) if (item?.Name) callbackMeta[item.Name] = item.Value;
+        const meta = callbackMeta.MpesaReceiptNumber ? callbackMeta : resultParams(query);
+        if (meta.MpesaReceiptNumber && meta.Amount !== undefined && meta.PhoneNumber) {
+          const result = await verifyAndConfirm(admin, payment, payment.callback_payload || { statusQuery: query }, meta, c, token);
           if (result.verified) return reply({ status: "paid", receipt: result.receipt });
         } else {
           await admin.from("mpesa_payments").update({
