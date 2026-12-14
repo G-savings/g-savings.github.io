@@ -42,6 +42,7 @@ function updateQuote(){
 }
 $('amount').addEventListener('input',updateQuote);
 $('term').addEventListener('change',updateQuote);
-\n$('loanForm').addEventListener('submit',async e=>{e.preventDefault();if(!eligibility?.eligible)return;const amount=Number($('amount').value),term=Number($('term').value),purpose=$('purpose').value.trim();if(amount<100||amount>eligibility.maximum_loan){message('Enter an amount within your eligible limit.',true);return}message('Submitting application…');$('submit').disabled=true;const {data,error}=await client.rpc('gs_apply_for_loan',{p_amount:amount,p_term_months:term,p_purpose:purpose});if(error){message(error.message,true)}else{message('Application submitted. It is pending administrator review.');$('loanForm').reset();await loadApplications();await loadRepayments()}$('submit').disabled=!eligibility.eligible});
+
+$('loanForm').addEventListener('submit',async e=>{e.preventDefault();if(!eligibility?.eligible)return;const amount=Number($('amount').value),term=Number($('term').value),purpose=$('purpose').value.trim();if(amount<100||amount>eligibility.maximum_loan){message('Enter an amount within your eligible limit.',true);return}message('Submitting application…');$('submit').disabled=true;const {data,error}=await client.rpc('gs_apply_for_loan',{p_amount:amount,p_term_months:term,p_purpose:purpose});if(error){message(error.message,true)}else{message('Application submitted. It is pending administrator review.');$('loanForm').reset();await loadApplications();await loadRepayments()}$('submit').disabled=!eligibility.eligible});
 $('logout').onclick=async()=>{await client?.auth.signOut();location.href='./index.html'};boot();
 </script></body></html>
