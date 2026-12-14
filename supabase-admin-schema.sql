@@ -54,6 +54,12 @@ drop trigger if exists gs_on_auth_user_created on auth.users;
 create trigger gs_on_auth_user_created after insert on auth.users
 for each row execute procedure public.gs_handle_new_user();
 
+-- Backfill accounts that existed before this schema was installed.
+insert into public.profiles(id,email,full_name)
+select id,email,coalesce(raw_user_meta_data ->> 'full_name','Saver')
+from auth.users
+on conflict (id) do update set email=excluded.email;
+
 alter table public.profiles enable row level security;
 alter table public.savings_groups enable row level security;
 alter table public.group_members enable row level security;
