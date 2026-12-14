@@ -28,5 +28,5 @@ All new public tables have RLS enabled. Members can create only their own pendin
 
 ## Not yet activated
 - M-Pesa is not connected. To enable it, the project owner must obtain Safaricom Daraja credentials and configure them as Supabase Edge Function secrets. Payment initiation and callback verification must run server-side; never put consumer key, consumer secret, passkey, or service-role key in a browser file or GitHub repository. Configure a production callback URL, validate callback authenticity, reconcile amount/account/reference, and only then mark a contribution or withdrawal paid/confirmed.
-- SMS/email repayment reminders are not enabled. Current reminders are visible in the member portal. Automated outbound reminders require an approved SMS/email provider, server-side secrets, and a scheduled Edge Function/Cron job.
+- Automated in-app repayment reminders are scheduled daily at 07:00 East Africa Time (04:00 UTC). Each instalment receives one due-soon notice (within three days) and, if unpaid, one overdue notice. SMS/email delivery is not enabled; outbound reminders require an approved messaging provider and server-side secrets.
 - The platform records savings activity; it does not hold member funds or execute transfers. A pending/approved withdrawal is not proof of payment.
