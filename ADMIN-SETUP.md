@@ -46,3 +46,14 @@ where lower(email) = lower('YOUR-ADMIN-EMAIL@example.com');
 - Each request is reviewed by an administrator; eligibility is not an approval or guarantee.
 
 Only rows in `public.contributions` with status `confirmed` count toward eligibility. The existing member savings preview still stores records in browser localStorage, so those preview entries do not count. Administrators must only mark records confirmed after independently reconciling the actual payment. The loan application feature does not send money, collect repayments, calculate interest, or disburse loans. Before any real lending, define and disclose the interest/fee structure, affordability checks, repayment schedule, arrears handling, data protection and applicable Kenyan legal/regulatory requirements. Do not treat an Approved status alone as a loan offer or proof of disbursement.
+
+
+## Loan repayment tracking
+
+1. Run `repayment-tracking.sql` in Supabase SQL Editor **after** `loan-system.sql`.
+2. In the admin dashboard, open **Loan applications**. Approve an application using the existing decision control.
+3. After the principal has actually been sent to the member, choose the first instalment due date, click **Record disbursement & schedule**, and confirm the actual disbursement date. The system creates one principal-only instalment per month for the approved term (3, 6, or 9 months). The final instalment absorbs any rounding difference.
+4. Under **Repayment instalments**, click **Record payment** only after reconciling the payment against the actual M-Pesa/bank statement. Enter the amount received and optional transaction reference / admin note. Partial payments are supported; a payment cannot exceed the remaining instalment balance.
+5. Members can see their own schedule, due dates, recorded payments and outstanding balances on `loans.html`.
+
+The repayment ledger is a manual recordkeeping feature. It does not initiate collections, connect to M-Pesa, verify transactions automatically, or disburse funds. The schedule currently tracks principal only and does not calculate interest, fees, penalties or late charges. Agree and disclose any such terms separately and obtain appropriate Kenyan legal/regulatory review before offering real loans. Keep transaction references and personal data confidential.
